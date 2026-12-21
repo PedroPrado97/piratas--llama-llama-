@@ -15,6 +15,7 @@ export function OpponentSeat({
   compact,
   leader,
   cardWidth,
+  tag,
 }: {
   player: PlayerInfo;
   score: number;
@@ -24,6 +25,7 @@ export function OpponentSeat({
   compact: boolean;
   leader: boolean;
   cardWidth: number;
+  tag?: string;
 }) {
   const vertical = side !== "top" && !compact;
   const backs = Array.from({ length: cardCount });
@@ -57,6 +59,7 @@ export function OpponentSeat({
             <span>pts</span>
             {!compact && <span>· {cardCount} cartas</span>}
           </div>
+          {tag && <div className="mt-0.5 rounded bg-[#541525] px-1 text-[10px] font-extrabold text-cream">{tag}</div>}
         </div>
         <div className="absolute -right-2 -bottom-2">
           {status === "confirmed" && (

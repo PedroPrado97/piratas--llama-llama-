@@ -9,7 +9,7 @@ import { Avatar } from "../players/avatars";
 import { Modal } from "../ui/Modal";
 import { MiniHand, ScoreDetail, ranks } from "./ScoreParts";
 
-export function RoundResults({ view, onContinue, reduced, matchOver }: { view: PlayerView; onContinue: () => void; reduced: boolean; matchOver: boolean }) {
+export function RoundResults({ view, onContinue, reduced, matchOver, waiting }: { view: PlayerView; onContinue: () => void; reduced: boolean; matchOver: boolean; waiting?: string }) {
   const record = view.history[view.history.length - 1];
   const [open, setOpen] = useState<{ pid: string; pos: number } | null>(null);
   const [pattern, setPattern] = useState<string | null>(null);
@@ -41,9 +41,13 @@ export function RoundResults({ view, onContinue, reduced, matchOver }: { view: P
       wide
       title={`Fim da rodada ${record.round}`}
       footer={
-        <button className="btn btn-gold" onClick={onContinue} autoFocus>
-          {matchOver ? "Ver resultado final" : `Começar rodada ${record.round + 1}`}
-        </button>
+        waiting ? (
+          <div className="font-bold text-wood-dark" role="status">{waiting}</div>
+        ) : (
+          <button className="btn btn-gold" onClick={onContinue} autoFocus>
+            {matchOver ? "Ver resultado final" : `Começar rodada ${record.round + 1}`}
+          </button>
+        )
       }
     >
       <div className="relative">

@@ -35,6 +35,7 @@ export function LocalSetupModal() {
           onClick={() => {
             updateSettings({ botDifficulty: diffs[0] });
             start(profile, diffs);
+            set({ mode: "local" });
             set({ showLocalSetup: false });
             go("game");
           }}

@@ -8,9 +8,11 @@
     "build": "vite build",
     "build:single": "vite build --mode single",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:server": "esbuild supabase/functions/piratas/index.ts --bundle --format=esm --platform=neutral --target=es2022 --minify --outfile=supabase/functions/piratas/bundle.js"
   },
   "dependencies": {
+    "@supabase/realtime-js": "^2.121.0",
     "framer-motion": "^15.0.3",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
@@ -22,6 +24,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",

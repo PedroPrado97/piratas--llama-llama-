@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { Avatar } from "../components/players/avatars";
 import { CardFace } from "../components/cards/Card";
 import { useGame } from "../stores/gameStore";
+import { useOnline } from "../stores/onlineStore";
 import { usePlayer } from "../stores/playerStore";
 import { useUI } from "../stores/uiStore";
 
@@ -30,6 +31,12 @@ export function Home() {
   const reduced = settings.reducedMotion;
   const dust = useMemo(() => Array.from({ length: 18 }, () => ({ x: Math.random() * 100, d: Math.random() * 10, t: 9 + Math.random() * 8 })), []);
   const inProgress = match && match.phase !== "GAME_OVER";
+  const onlineRoom = useOnline((s) => s.room);
+  const goOnline = (tab: "list" | "create" | "join") => {
+    if (!profile) return ui.set({ showProfile: true });
+    ui.set({ onlineTab: tab });
+    ui.go("online");
+  };
 
   return (
     <div className={`wood-table felt-vignette safe app-h relative overflow-hidden ${reduced ? "reduced" : ""}`}>
@@ -78,7 +85,7 @@ export function Home() {
 
         <div className="mt-6 flex w-full flex-col gap-2.5">
           {inProgress && (
-            <button className="btn btn-gold w-full text-lg" onClick={() => ui.go("game")}>
+            <button className="btn btn-gold w-full text-lg" onClick={() => { ui.set({ mode: "local" }); ui.go("game"); }}>
               <Play size={20} /> Continuar partida (rodada {Math.max(1, match.round)})
             </button>
           )}
@@ -98,14 +105,25 @@ export function Home() {
           </button>
 
           <div className="mt-3 rounded-2xl border border-gold/25 bg-ink/50 p-3">
-            <div className="mb-2 text-center text-xs font-extrabold tracking-wide text-gold/90">Multiplayer online · chega na próxima etapa</div>
+            <div className="mb-2 text-center text-xs font-extrabold tracking-wide text-gold/90">Multiplayer online · jogue com amigos</div>
+            {onlineRoom && (
+              <button
+                className="btn btn-gold mb-2 w-full"
+                onClick={() => {
+                  ui.set({ mode: "online" });
+                  ui.go(onlineRoom.status === "lobby" ? "lobby" : "game");
+                }}
+              >
+                <Play size={18} /> Voltar para a sala {onlineRoom.code}
+              </button>
+            )}
             <div className="grid grid-cols-3 gap-2">
               {[
-                { icon: <Globe size={16} />, label: "Jogar online" },
-                { icon: <PlusCircle size={16} />, label: "Criar sala" },
-                { icon: <LogIn size={16} />, label: "Entrar em sala" },
+                { icon: <Globe size={16} />, label: "Jogar online", tab: "list" as const },
+                { icon: <PlusCircle size={16} />, label: "Criar sala", tab: "create" as const },
+                { icon: <LogIn size={16} />, label: "Entrar em sala", tab: "join" as const },
               ].map((b) => (
-                <button key={b.label} className="btn btn-ghost !min-h-[44px] !px-1 text-xs" disabled title="Disponível na etapa de multiplayer">
+                <button key={b.label} className="btn btn-ghost !min-h-[44px] !px-1 text-xs" onClick={() => goOnline(b.tab)}>
                   {b.icon}
                   {b.label}
                 </button>

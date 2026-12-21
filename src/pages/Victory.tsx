@@ -6,15 +6,15 @@ import { Avatar } from "../components/players/avatars";
 import { Scoreboard } from "../components/scoreboard/Scoreboard";
 import { ranks } from "../components/scoreboard/ScoreParts";
 import type { PlayerView } from "../game/view";
-import { useGame } from "../stores/gameStore";
+import { useController } from "../stores/controller";
 import { usePlayer } from "../stores/playerStore";
 import { useUI } from "../stores/uiStore";
 
 export function Victory({ view }: { view: PlayerView }) {
   const [open, setOpen] = useState(false);
   const [showScores, setShowScores] = useState(false);
-  const playAgain = useGame((s) => s.playAgain);
-  const leave = useGame((s) => s.leave);
+  const { playAgain, leave, mode, isHost } = useController();
+  const online = mode === "online";
   const ui = useUI();
   const reduced = usePlayer((s) => s.settings.reducedMotion);
   useEffect(() => {
@@ -114,19 +114,33 @@ export function Victory({ view }: { view: PlayerView }) {
         </div>
 
         <div className="mt-5 grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
-          <button className="btn btn-gold" onClick={playAgain}>
-            <RotateCcw size={18} /> Jogar novamente
-          </button>
-          <button
-            className="btn"
-            onClick={() => {
-              leave();
-              ui.go("home");
-              ui.set({ showLocalSetup: true });
-            }}
-          >
-            <Users size={18} /> Voltar à sala
-          </button>
+          {online ? (
+            isHost ? (
+              <button className="btn btn-gold col-span-2" onClick={playAgain}>
+                <RotateCcw size={18} /> Revanche com a mesma sala
+              </button>
+            ) : (
+              <div className="col-span-2 grid place-items-center rounded-xl bg-ink/60 px-2 py-2 text-sm font-bold text-cream" role="status">
+                Aguardando o anfitrião chamar a revanche…
+              </div>
+            )
+          ) : (
+            <>
+              <button className="btn btn-gold" onClick={playAgain}>
+                <RotateCcw size={18} /> Jogar novamente
+              </button>
+              <button
+                className="btn"
+                onClick={() => {
+                  leave();
+                  ui.go("home");
+                  ui.set({ showLocalSetup: true });
+                }}
+              >
+                <Users size={18} /> Voltar à sala
+              </button>
+            </>
+          )}
           <button className="btn" onClick={share}>
             <Share2 size={18} /> Compartilhar
           </button>

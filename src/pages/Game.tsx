@@ -12,11 +12,10 @@ import { Scoreboard } from "../components/scoreboard/Scoreboard";
 import { GoalsRow } from "../components/table/GoalsRow";
 import { Modal } from "../components/ui/Modal";
 import { CARD_NAMES } from "../game/deck";
-import { isMatchOver } from "../game/match";
 import type { Letter } from "../game/types";
 import { useViewport } from "../hooks/useViewport";
 import { play } from "../services/audio";
-import { useGame } from "../stores/gameStore";
+import { useController } from "../stores/controller";
 import { usePlayer } from "../stores/playerStore";
 import { useUI } from "../stores/uiStore";
 import { Victory } from "./Victory";
@@ -25,7 +24,9 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const ORDINAL = ["1º", "2º", "3º", "4º"];
 
 export function Game() {
-  const { view, match, submitGoal, submitPass, continueAfterResults, error, clearError, setSpeed } = useGame();
+  const ctl = useController();
+  const { view, submitGoal, submitPass, continueAfterResults, error, clearError, setSpeed, room, matchOver } = ctl;
+  const now = useNow(room?.deadline ? 500 : 0) + ctl.serverOffset;
   const settings = usePlayer((s) => s.settings);
   const updateSettings = usePlayer((s) => s.updateSettings);
   const ui = useUI();
@@ -73,7 +74,7 @@ export function Game() {
     return { left: at(1), top: at(2), right: at(3) };
   }, [view]);
 
-  if (!view || !match || !seats) return null;
+  if (!view || !seats) return null;
   if (view.phase === "GAME_OVER") return <Victory view={view} />;
 
   // ───── tamanhos responsivos ─────
@@ -172,6 +173,27 @@ export function Game() {
   const isLeader = (pid: string) => leader > 0 && view.totals[pid] === leader;
   const activeLetters = view.goals.filter((g) => g.revealed && g.letter).map((g) => g.letter!) as Letter[];
 
+  // ───── extras do modo online ─────
+  const seatOf = (pid: string) => (room ? room.seats[Number(pid.slice(1))] : null);
+  const tagOf = (pid: string): string | undefined => {
+    const s = seatOf(pid);
+    if (!s || s.isBot) return undefined;
+    if (s.left) return "Saiu · bot no lugar";
+    if (s.botControlled) return "Bot no controle";
+    if (!s.connected) return "Sem conexão";
+    return undefined;
+  };
+  const secondsLeft = room?.deadline ? Math.max(0, Math.ceil((room.deadline - now) / 1000)) : null;
+  const myTurnToDecide = choosingGoal || choosingPass;
+  if (secondsLeft !== null && myTurnToDecide) message = `${message} · ${secondsLeft}s`;
+  const resultsWaiting =
+    room && room.continued.includes(room.mySeat)
+      ? `Aguardando: ${view.players
+          .filter((p, i) => !room.continued.includes(i) && room.seats[i] && !room.seats[i]!.isBot && !room.seats[i]!.left && room.seats[i]!.connected)
+          .map((p) => p.name)
+          .join(", ") || "os outros"}…`
+      : undefined;
+
   const seat = (side: "left" | "top" | "right") => {
     const p = seats[side];
     return (
@@ -184,6 +206,7 @@ export function Game() {
         compact={portrait}
         leader={isLeader(p.id)}
         cardWidth={backW}
+        tag={tagOf(p.id)}
       />
     );
   };
@@ -215,7 +238,7 @@ export function Game() {
 
   const myInfo = (
     <div className="flex items-center gap-2">
-      <Avatar id={match.players.find((p) => p.id === view.me)!.avatar} color={match.players.find((p) => p.id === view.me)!.color} size={portrait ? 34 : 42} />
+      <Avatar id={view.players.find((p) => p.id === view.me)!.avatar} color={view.players.find((p) => p.id === view.me)!.color} size={portrait ? 34 : 42} />
       <div className="leading-tight">
         <div className="text-xs font-bold text-parchment/80">Você</div>
         <div className="text-xl font-black text-gold">{view.totals[view.me]}</div>
@@ -296,6 +319,11 @@ export function Game() {
   return (
     <div className={`wood-table felt-vignette safe app-h relative flex flex-col overflow-hidden ${reduced ? "reduced" : ""}`}>
       {topBar}
+      {ctl.offline && (
+        <div className="mx-auto mt-1 rounded-full bg-[#541525] px-3 py-1 text-xs font-bold text-cream" role="status">
+          Reconectando ao servidor…
+        </div>
+      )}
       {portrait ? (
         <>
           <div className="mt-1 flex items-start justify-around gap-1 px-1">
@@ -330,22 +358,21 @@ export function Game() {
         </AnimatePresence>
       )}
 
-      {phase === "ROUND_RESULTS" && <RoundResults view={view} reduced={reduced} matchOver={isMatchOver(match)} onContinue={continueAfterResults} />}
+      {phase === "ROUND_RESULTS" && <RoundResults view={view} reduced={reduced} matchOver={matchOver} onContinue={continueAfterResults} waiting={resultsWaiting} />}
       <Scoreboard view={view} open={ui.showScoreboard} onClose={() => ui.set({ showScoreboard: false })} />
       <HelpModal open={ui.showHelp} onClose={() => ui.set({ showHelp: false })} active={activeLetters} />
-      <ExitDialog open={confirmExit} onClose={() => setConfirmExit(false)} />
+      <ExitDialog open={confirmExit} onClose={() => setConfirmExit(false)} online={ctl.mode === "online"} leave={ctl.leave} />
     </div>
   );
 }
 
-function ExitDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function ExitDialog({ open, onClose, online, leave }: { open: boolean; onClose: () => void; online: boolean; leave: () => void }) {
   const go = useUI((s) => s.go);
-  const leave = useGame((s) => s.leave);
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="Deixar a mesa?"
+      title={online ? "Sair da mesa online?" : "Deixar a mesa?"}
       footer={
         <>
           <button
@@ -356,7 +383,7 @@ function ExitDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
               go("home");
             }}
           >
-            Abandonar partida
+            {online ? "Sair da sala" : "Abandonar partida"}
           </button>
           <button
             className="btn"
@@ -374,8 +401,21 @@ function ExitDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
       }
     >
       <p className="text-wood-dark">
-        Se voltar ao menu, a partida fica guardada neste aparelho e você pode continuar depois. Abandonar apaga a partida.
+        {online
+          ? "Se voltar ao menu, você continua na sala e pode voltar quando quiser. Se sair da sala, um pirata virtual assume o seu lugar até o fim."
+          : "Se voltar ao menu, a partida fica guardada neste aparelho e você pode continuar depois. Abandonar apaga a partida."}
       </p>
     </Modal>
   );
+}
+
+/** Relógio que atualiza a cada `ms` (0 = parado). */
+function useNow(ms: number) {
+  const [t, setT] = useState(() => Date.now());
+  useEffect(() => {
+    if (!ms) return;
+    const id = setInterval(() => setT(Date.now()), ms);
+    return () => clearInterval(id);
+  }, [ms]);
+  return ms ? t : Date.now();
 }
