@@ -20,19 +20,28 @@ export function Modal({
   closable?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Guarda a função de fechar numa referência: assim o efeito abaixo roda só ao abrir/fechar,
+  // e não a cada letra digitada (antes isso tirava o foco do campo de texto).
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const closableRef = useRef(closable);
+  closableRef.current = closable;
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
+    if (!ref.current?.contains(document.activeElement)) {
+      const auto = ref.current?.querySelector<HTMLElement>("[autofocus], input");
+      (auto ?? ref.current)?.focus();
+    }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && closable) onClose();
+      if (e.key === "Escape" && closableRef.current) closeRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
       prev?.focus?.();
     };
-  }, [open, onClose, closable]);
+  }, [open]);
 
   return (
     <AnimatePresence>
