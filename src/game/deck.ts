@@ -28,20 +28,20 @@ export const CARD_NAMES: Record<Letter, string> = {
 const BASE = `${import.meta.env?.BASE_URL ?? "/"}assets/cards/`;
 
 export const CARD_IMAGES: Record<Letter, string> = {
-  A: `${BASE}A.png`,
-  B: `${BASE}B.png`,
-  C: `${BASE}C.png`,
-  D: `${BASE}D.png`,
-  E: `${BASE}E.png`,
-  F: `${BASE}F.png`,
-  G: `${BASE}G.png`,
+  A: `${BASE}A.webp`,
+  B: `${BASE}B.webp`,
+  C: `${BASE}C.webp`,
+  D: `${BASE}D.webp`,
+  E: `${BASE}E.webp`,
+  F: `${BASE}F.webp`,
+  G: `${BASE}G.webp`,
 };
 
 export const EXTRA_IMAGES = {
-  PASS: [1, 2, 3, 4].map((n) => `${BASE}PASS_${n}.png`),
-  helpFront: `${BASE}Ajuda_frente.png`,
-  helpBack: `${BASE}Ajuda_verso.png`,
-  back: `${BASE}Verso_A_G.png`,
+  PASS: [1, 2, 3, 4].map((n) => `${BASE}PASS_${n}.webp`),
+  helpFront: `${BASE}Ajuda_frente.webp`,
+  helpBack: `${BASE}Ajuda_verso.webp`,
+  back: `${BASE}Verso_A_G.webp`,
 };
 
 export const DECK_SIZE = 32;
